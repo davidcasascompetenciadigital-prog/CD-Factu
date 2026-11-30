@@ -62,13 +62,16 @@ def init_db() -> None:
         conn.execute("ALTER TABLE clientes ADD COLUMN notas TEXT")
     if "recargo_equivalencia" not in ccols:
         conn.execute("ALTER TABLE clientes ADD COLUMN recargo_equivalencia INTEGER DEFAULT 0")
+
     # Migración tipos_iva: recargo de equivalencia
     tcols = [r["name"] for r in conn.execute("PRAGMA table_info(tipos_iva)").fetchall()]
     if "recargo_porcentaje" not in tcols:
         conn.execute("ALTER TABLE tipos_iva ADD COLUMN recargo_porcentaje REAL DEFAULT 0")
 
-    # Migración facturas: retención IRPF
+    # Migración facturas: retención IRPF del fork + alias del autor
     fcols = [r["name"] for r in conn.execute("PRAGMA table_info(facturas)").fetchall()]
+    if "retencion_irpf" not in fcols:
+        conn.execute("ALTER TABLE facturas ADD COLUMN retencion_irpf REAL NOT NULL DEFAULT 0")
     if "irpf_porcentaje" not in fcols:
         conn.execute("ALTER TABLE facturas ADD COLUMN irpf_porcentaje REAL DEFAULT 0")
     if "irpf_importe" not in fcols:
@@ -77,13 +80,34 @@ def init_db() -> None:
         conn.execute("ALTER TABLE facturas ADD COLUMN total_a_pagar REAL")
     if "recargo_importe" not in fcols:
         conn.execute("ALTER TABLE facturas ADD COLUMN recargo_importe REAL DEFAULT 0")
-    # Migración lineas_factura: recargo de equivalencia
+
+    # Migración lineas_factura: descuento (v0.0.6) y recargo de equivalencia (v0.1.0)
     lcols = [r["name"] for r in conn.execute("PRAGMA table_info(lineas_factura)").fetchall()]
+    if "descuento" not in lcols:
+        conn.execute("ALTER TABLE lineas_factura ADD COLUMN descuento REAL DEFAULT 0")
     if "porcentaje_recargo" not in lcols:
         conn.execute("ALTER TABLE lineas_factura ADD COLUMN porcentaje_recargo REAL DEFAULT 0")
     if "recargo_linea" not in lcols:
         conn.execute("ALTER TABLE lineas_factura ADD COLUMN recargo_linea REAL DEFAULT 0")
 
+    # Migración IRPF: retenciones en gastos recibidos
+    gcols = [r["name"] for r in conn.execute("PRAGMA table_info(gastos)").fetchall()]
+    if "retencion_irpf" not in gcols:
+        conn.execute("ALTER TABLE gastos ADD COLUMN retencion_irpf REAL NOT NULL DEFAULT 0")
+
+    # Reconciliación de facturas antiguas de cualquiera de las dos ramas
+    conn.execute("""UPDATE facturas SET retencion_irpf=irpf_importe
+                    WHERE (retencion_irpf IS NULL OR retencion_irpf=0) AND COALESCE(irpf_importe,0)>0""")
+    conn.execute("""UPDATE facturas SET irpf_importe=retencion_irpf
+                    WHERE (irpf_importe IS NULL OR irpf_importe=0) AND COALESCE(retencion_irpf,0)>0""")
+    conn.execute("""UPDATE facturas SET irpf_porcentaje=ROUND(retencion_irpf*100.0/base_imponible,2)
+                    WHERE (irpf_porcentaje IS NULL OR irpf_porcentaje=0)
+                      AND COALESCE(retencion_irpf,0)>0 AND base_imponible>0""")
+    conn.execute("UPDATE facturas SET total_a_pagar=pendiente WHERE total_a_pagar IS NULL")
+    conn.execute("""UPDATE facturas SET recargo_importe=(
+                        SELECT COALESCE(SUM(recargo_linea),0) FROM lineas_factura lf WHERE lf.factura_id=facturas.id)
+                    WHERE (recargo_importe IS NULL OR recargo_importe=0)
+                      AND EXISTS (SELECT 1 FROM lineas_factura lf WHERE lf.factura_id=facturas.id)""")
     conn.commit()
     conn.close()
 
