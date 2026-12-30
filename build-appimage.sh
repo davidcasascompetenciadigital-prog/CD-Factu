@@ -35,18 +35,17 @@ exec "${HERE}/usr/bin/CD-Factu" "$@"
 APPRUN
 chmod +x AppDir/AppRun
 
-# 3. Localizar o descargar appimagetool
-if command -v appimagetool >/dev/null 2>&1; then
-    APPIMAGETOOL="appimagetool"
-elif [ -x "/home/houses/Herramientas/appimagetool.AppImage" ]; then
-    APPIMAGETOOL="/home/houses/Herramientas/appimagetool.AppImage"
-else
-    echo "Descargando appimagetool..."
-    wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O /tmp/appimagetool.AppImage
-    chmod +x /tmp/appimagetool.AppImage
-    APPIMAGETOOL="/tmp/appimagetool.AppImage"
-fi
+# 3. Descargar appimagetool y el runtime
+TOOLS_DIR="$(mktemp -d)"
+trap 'rm -rf "$TOOLS_DIR"' EXIT
+APPIMAGETOOL="$TOOLS_DIR/appimagetool.AppImage"
+RUNTIME="$TOOLS_DIR/runtime-x86_64"
+echo "Descargando appimagetool y runtime estático..."
+wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage -O "$APPIMAGETOOL"
+wget -q https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64 -O "$RUNTIME"
+chmod +x "$APPIMAGETOOL"
 
-# 3. Generar AppImage
-ARCH=x86_64 "$APPIMAGETOOL" AppDir CD-Factu-x86_64.AppImage
+# 4. Generar AppImage
+ARCH=x86_64 "$APPIMAGETOOL" --appimage-extract-and-run \
+  --runtime-file "$RUNTIME" AppDir CD-Factu-x86_64.AppImage
 echo "AppImage generado: CD-Factu-x86_64.AppImage"
