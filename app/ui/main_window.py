@@ -374,7 +374,7 @@ class MainWindow(QMainWindow):
         title.setStyleSheet("font-size:24px; font-weight:bold; color:#4caf50;")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         v.addWidget(title)
-        ver = QLabel("Versión 0.0.1 (inicial)")
+        ver = QLabel(f"Versión {VERSION}")
         ver.setAlignment(Qt.AlignmentFlag.AlignCenter)
         ver.setStyleSheet("color:#aaaaaa; font-size:12px;")
         v.addWidget(ver)
