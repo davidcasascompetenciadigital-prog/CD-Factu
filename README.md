@@ -1,19 +1,10 @@
 # CD Factu (Linux)
 
 Programa de facturación sencilla para autónomos y micropymes, con integración de **Verifactu**.
-Esta es la versión para **Linux** (código fuente + ejecutable AppImage). No requiere Windows ni Wine.
+Esta es la versión para **Linux** (código fuente + ejecutable AppImage). No requiere Wine.
 
 ## Requisitos del sistema (Linux)
-- Distribución Linux de 64 bits (probado en Ubuntu 22.04+ y derivados).
-- Para el AppImage: `libfuse2` instalada:
-  ```bash
-  # Debian/Ubuntu
-  sudo apt install libfuse2
-  # Fedora
-  sudo dnf install fuse-libs
-  # Arch
-  sudo pacman -S fuse2
-  ```
+- Distribución Linux de 64 bits (probado en Ubuntu 22.04+, Debian 12+ y derivados).
 - Para ejecutar desde código fuente: Python 3.10+ y las librerías del sistema que exige PySide6 (libxcb, libxkbcommon, libgl, etc.):
   ```bash
   # Debian/Ubuntu
